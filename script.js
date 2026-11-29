@@ -2577,26 +2577,43 @@ document.addEventListener('DOMContentLoaded', () => {
   let spinning = false, rotation = 0;
   const wheelForm = el('wheelForm');
   if (wheelForm) {
-    wheelForm.addEventListener('submit', (e) => {
+    wheelForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (spinning) return;
-      const digitado = el('wheelCode').value.trim().toUpperCase();
-      if (!listaCodigosRoleta().includes(digitado))
-        return setMensagem('wheelResult', 'Código inválido.', 'error');
+      const codigo = el('wheelCode').value.trim().toUpperCase();
+      if (!codigo) return setMensagem('wheelResult', 'Digite o código da roleta.', 'error');
+      const u = usuarioLocal();
+      if (!u) return setMensagem('wheelResult', 'Faça login para girar.', 'error');
       spinning = true;
       const btn = el('spinButton'), wheel = el('luckWheel');
       btn.disabled = true; el('wheelCode').disabled = true; btn.textContent = 'Girando…';
       setMensagem('wheelResult', 'Aguarde o resultado do giro…', 'loading');
-      const seg = Math.floor(Math.random() * 6);
-      const alvo = (360 - (seg * 60 + 30)) % 360;
-      rotation += 360 * 5 + (alvo - (rotation % 360) + 360) % 360;
-      wheel.style.transform = `rotate(${rotation}deg)`;
-      const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 3700;
-      setTimeout(() => {
-        const premios = ['2,00', '5,00', '10,00', '2,00', '5,00', '10,00'];
-        setMensagem('wheelResult', `Resultado: R$ ${premios[seg]}!`, 'success');
-        spinning = false; btn.disabled = false; el('wheelCode').disabled = false; btn.textContent = 'Girar novamente';
-      }, delay);
+      try {
+        const resp = await fetch(TAX_API + '/roleta/girar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + sessionToken() },
+          body: JSON.stringify({ codigo }),
+        });
+        const r = await resp.json().catch(() => ({}));
+        if (!resp.ok || !r.ok) {
+          throw new Error(r.message || 'Não foi possível girar a roleta.');
+        }
+        const seg = Number(r.segmento) || 0;
+        const alvo = (360 - (seg * 60 + 30)) % 360;
+        rotation += 360 * 5 + (alvo - (rotation % 360) + 360) % 360;
+        wheel.style.transform = `rotate(${rotation}deg)`;
+        const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 3700;
+        setTimeout(() => {
+          u.saldo = Number(r.saldo) || 0;
+          salvarUsuarioLocal(u);
+          if (el('saldo')) el('saldo').textContent = Number(u.saldo).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          setMensagem('wheelResult', `Prêmio de ${fmtBRL(r.valor)} creditado no seu saldo!`, 'success');
+          spinning = false; btn.disabled = false; el('wheelCode').disabled = false; btn.textContent = 'Girar novamente';
+        }, delay);
+      } catch (err) {
+        setMensagem('wheelResult', err.message || 'Erro ao girar.', 'error');
+        spinning = false; btn.disabled = false; el('wheelCode').disabled = false; btn.textContent = 'Girar roleta';
+      }
     });
   }
 
