@@ -5,6 +5,7 @@
   var DB_BASE = 'https://taxinexo-webhook.gabrielrobin63.workers.dev/db';
   var KEY_PERGUNTA = 'veloster_notif_pergunta';
   var KEY_BLOQUEIO = 'veloster_notif_bloqueada_ate';
+  var KEY_TX_VISTAS = 'veloster_notif_tx_vistas';
   var DIAS = 7;
 
   function suportado() {
@@ -114,10 +115,50 @@
     } catch (e) {}
   }
 
+  // Avisa sobre transações novas: depósito aprovado, saque solicitado e
+  // bônus (inclusive crédito manual feito pelo admin).
+  async function vigiarTransacoes() {
+    try {
+      var token = localStorage.getItem('token_taxinexo') || '';
+      var u = JSON.parse(localStorage.getItem('usuario_taxinexo') || 'null');
+      if (!token || !u || !u.id) return;
+      var h = { Authorization: 'Bearer ' + token };
+      var idxResp = await fetch(DB_BASE + '/transacoes_usuario/' + encodeURIComponent(u.id), { headers: h, cache: 'no-store' });
+      var idx = await idxResp.json().catch(function () { return {}; });
+      var keys = Object.keys((idx && idx.data) || {});
+      var cru = localStorage.getItem(KEY_TX_VISTAS);
+      if (cru == null) {
+        localStorage.setItem(KEY_TX_VISTAS, JSON.stringify(keys.slice(-100)));
+        return;
+      }
+      var vistas = [];
+      try { vistas = JSON.parse(cru) || []; } catch (e) { vistas = []; }
+      var novas = keys.filter(function (k) { return vistas.indexOf(k) < 0; });
+      var titulos = { deposito: 'Depósito recebido', saque: 'Saque solicitado', bonus: 'Bônus creditado' };
+      for (var i = 0; i < novas.length; i++) {
+        var k = novas[i];
+        var r = await fetch(DB_BASE + '/transacoes/' + encodeURIComponent(k), { headers: h, cache: 'no-store' });
+        var j = await r.json().catch(function () { return {}; });
+        var tx = j && j.data;
+        if (!tx) continue;
+        var st = String(tx.status || '').toLowerCase();
+        if (!['aprovada', 'pago', 'completed'].includes(st)) continue;
+        if (!titulos[tx.tipo]) continue;
+        var valor = Number(tx.valor || 0).toFixed(2).replace('.', ',');
+        mostrar(titulos[tx.tipo], 'R$ ' + valor + (tx.observacao ? ' — ' + tx.observacao : ''), 'tx-' + k);
+      }
+      var todas = [];
+      vistas.concat(keys).forEach(function (k) { if (todas.indexOf(k) < 0) todas.push(k); });
+      localStorage.setItem(KEY_TX_VISTAS, JSON.stringify(todas.slice(-100)));
+    } catch (e) {}
+  }
+
   function init() {
     setTimeout(perguntar, 2200);
     setInterval(vigiarSaques, 15000);
+    setInterval(vigiarTransacoes, 10000);
     vigiarSaques();
+    vigiarTransacoes();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

@@ -1073,9 +1073,6 @@ function iniciarVerificacao(identifier, valor, usuario) {
         const snap = await db.child('usuarios/' + usuario.id).once('value');
         if (snap.exists()) salvarUsuarioLocal(snap.val());
         setMensagem('pixStatus', 'Pagamento confirmado! Saldo atualizado.', 'success');
-        if (window.VelosterNotify && pixAtual) {
-          VelosterNotify.mostrar('Depósito recebido', 'Seu depósito de ' + fmtBRL(pixAtual.valor) + ' foi creditado.', 'deposito');
-        }
         setTimeout(() => location.reload(), 2000);
       }
     } catch (e) { /* silencioso: tenta de novo */ }
@@ -1208,9 +1205,6 @@ async function confirmarSaque(ev) {
       return setMensagem('saqueMsg', r.message || 'Erro ao solicitar saque.', 'error');
     }
     avisoSaque(`Saque enviado! Você recebe ${fmtBRL(r.valor_liquido)}.`, 'success');
-    if (window.VelosterNotify) {
-      VelosterNotify.mostrar('Saque solicitado', 'Você receberá ' + fmtBRL(r.valor_liquido) + ' via PIX.', 'saque');
-    }
     const d = el('saqueDialog');
     setTimeout(() => { if (d) d.close(); location.reload(); }, 2000);
   } catch (e) {
@@ -2543,9 +2537,6 @@ async function resgatarBonus(codigo, usuario) {
     salvarUsuarioLocal(usuario);
     if (el('saldo')) el('saldo').textContent = Number(usuario.saldo).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     setMensagem('bonusResult', `Bônus de ${fmtBRL(r.valor || item.valor)} creditado no seu saldo!`, 'success');
-    if (window.VelosterNotify) {
-      VelosterNotify.mostrar('Bônus creditado', fmtBRL(r.valor || item.valor) + ' entraram no seu saldo.', 'bonus');
-    }
   } catch (e) {
     setMensagem('bonusResult', 'Erro ao resgatar: ' + e.message, 'error');
   }
@@ -2617,9 +2608,6 @@ document.addEventListener('DOMContentLoaded', () => {
           salvarUsuarioLocal(u);
           if (el('saldo')) el('saldo').textContent = Number(u.saldo).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
           setMensagem('wheelResult', `Prêmio de ${fmtBRL(r.valor)} creditado no seu saldo!`, 'success');
-          if (window.VelosterNotify) {
-            VelosterNotify.mostrar('Prêmio da roleta', fmtBRL(r.valor) + ' creditados no seu saldo!', 'roleta');
-          }
           spinning = false; btn.disabled = false; el('wheelCode').disabled = false; btn.textContent = 'Girar novamente';
         }, delay);
       } catch (err) {
