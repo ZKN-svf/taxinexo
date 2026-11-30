@@ -28,27 +28,31 @@
     return output;
   }
 
+  function enviarSubscricao(sub, token) {
+    return fetch(API_BASE + '/api/push/subscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ subscription: sub.toJSON() }),
+    }).then(function (r) { return r.ok; }).catch(function () { return false; });
+  }
+
+  // Primeiro verifica se JÁ existe inscrição — mesmo que o navegador
+  // reporte a permissão como "denied". Só depois tenta criar uma nova.
   function registrarPush() {
     try {
-      if (!suportado() || Notification.permission !== 'granted') return Promise.resolve(false);
+      if (!suportado()) return Promise.resolve(false);
       var token = localStorage.getItem('token_taxinexo') || '';
       if (!token) return Promise.resolve(false);
       return navigator.serviceWorker.ready.then(function (reg) {
         if (!reg.pushManager) return false;
         return reg.pushManager.getSubscription().then(function (sub) {
-          if (sub) return sub;
+          if (sub) return enviarSubscricao(sub, token);
+          if (Notification.permission !== 'granted') return false;
           return reg.pushManager.subscribe({
             userVisibleOnly: true,
             applicationServerKey: urlB64ToUint8Array(VAPID_PUBLIC_KEY),
-          });
+          }).then(function (novo) { return enviarSubscricao(novo, token); });
         });
-      }).then(function (sub) {
-        if (!sub) return false;
-        return fetch(API_BASE + '/api/push/subscribe', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-          body: JSON.stringify({ subscription: sub.toJSON() }),
-        }).then(function (r) { return r.ok; }).catch(function () { return false; });
       }).catch(function () { return false; });
     } catch (e) { return Promise.resolve(false); }
   }
