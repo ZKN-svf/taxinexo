@@ -1,11 +1,12 @@
 // Veloster Capital — service worker (PWA)
 // Guarda apenas o "casco" do site. Nunca cacheia /api/*, /db/* ou dados de usuário.
-const CACHE = 'veloster-shell-v1';
+const CACHE = 'veloster-shell-v2';
 const SHELL = [
   '/',
-  '/index.html',
-  '/cadastro.html',
-  '/cliente.html',
+  '/cadastro',
+  '/cliente',
+  '/quem-somos',
+  '/termos',
   '/style.css',
   '/style-premium.css',
   '/style-laranja.css',
@@ -42,6 +43,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   // Nunca intercepta chamadas da API nem do banco.
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/db/')) return;
+  // Nunca intercepta URLs .html: o Pages redireciona para caminhos sem extensão.
+  if (url.pathname.endsWith('.html')) return;
   event.respondWith(
     caches.match(req).then((cached) => cached || fetch(req))
   );

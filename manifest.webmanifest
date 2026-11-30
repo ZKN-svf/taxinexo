@@ -3,7 +3,7 @@
   "name": "Veloster Capital",
   "short_name": "Veloster",
   "description": "Painel de planos, rendimentos e indicações da Veloster Capital.",
-  "start_url": "/index.html",
+  "start_url": "/cliente",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

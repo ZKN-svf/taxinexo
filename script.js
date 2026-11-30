@@ -304,12 +304,12 @@ function sair() {
   localStorage.removeItem('token_taxinexo');
   sessionStorage.removeItem('admin_taxinexo');
   sessionStorage.removeItem('admin_token');
-  location.href = 'index.html';
+  location.href = '/';
 }
 function exigirLogin() {
   const u = usuarioLocal();
   if (!u || !localStorage.getItem('token_taxinexo')) {
-    location.href = 'index.html';
+    location.href = '/';
     return null;
   }
   return u;
@@ -404,7 +404,7 @@ async function fazerCadastro() {
     localStorage.setItem('token_taxinexo', cr.session || '');
     limparRefIndicacao();
     toast(`Conta criada, ${nome.split(' ')[0]}!\n\nSeu código de indicação: ${usuario.codigo_indicacao}\nComissões em 5 níveis: 10%, 5%, 3%, 2% e 1% por amigo que ativar um plano pago!`);
-    location.href = 'cliente.html';
+    location.href = '/cliente';
   } catch (e) {
     console.error(e);
     toast('Erro ao criar conta: ' + e.message);
@@ -432,7 +432,7 @@ async function fazerLogin() {
 
     salvarUsuarioLocal(r.user);
     localStorage.setItem('token_taxinexo', r.session || '');
-    location.href = 'cliente.html';
+    location.href = '/cliente';
   } catch (e) {
     console.error(e);
     toast('Erro ao fazer login: ' + e.message);
@@ -456,7 +456,7 @@ async function entrarComGoogle(response) {
     localStorage.setItem('token_taxinexo', r.session || '');
     limparRefIndicacao();
     toast('Bem-vindo!');
-    setTimeout(() => { location.href = 'cliente.html'; }, 600);
+    setTimeout(() => { location.href = '/cliente'; }, 600);
   } catch (e) {
     toast('Erro ao entrar com Google: ' + e.message);
   }
@@ -490,7 +490,7 @@ async function iniciarDashboard() {
   const linkInput = el('linkIndicacao');
   if (linkInput && atual.codigo_indicacao) {
     // O link de indicação deve apontar para o CADASTRO, nunca para o painel.
-    linkInput.value = location.origin + location.pathname.replace(/[^/]*$/, 'cadastro.html') + '?ref=' + encodeURIComponent(atual.codigo_indicacao);
+    linkInput.value = location.origin + '/cadastro' + '?ref=' + encodeURIComponent(atual.codigo_indicacao);
   }
   if (el('saquePix')) el('saquePix').value = atual.pix || '';
   if (el('saqueDocumento')) el('saqueDocumento').value = atual.cpf || '';
