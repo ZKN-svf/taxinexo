@@ -136,7 +136,7 @@ html[data-marca="custom"] .plan-car{display:none}
 }
 .app-install-close:hover{background:rgba(var(--accent-rgb),.12);color:var(--text)}
 @media(max-width:700px){
-  .app-install-banner{bottom:72px}
+  .app-install-banner{bottom:128px}
   .app-install-ico{width:36px;height:36px}
   .app-install-btn{padding:7px 9px;font-size:10px}
 }
@@ -189,6 +189,8 @@ html[data-marca="custom"] .plan-car{display:none}
   box-shadow:0 14px 34px -18px rgba(0,0,0,.55);
 }
 .app-install-mini[hidden]{display:none!important}
+.app-install-mini{padding:0;overflow:hidden;display:grid;place-items:center}
+.app-install-mini-ico{width:100%;height:100%;object-fit:cover;display:block}
 .app-install-mini:hover{filter:brightness(1.08)}
 @media(max-width:700px){
   .notif-bell{width:40px;height:40px;right:12px;bottom:120px}

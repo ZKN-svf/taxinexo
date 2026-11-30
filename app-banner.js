@@ -115,8 +115,14 @@
     btn.type = 'button';
     btn.setAttribute('aria-label', 'Instalar aplicativo');
     btn.title = 'Instalar aplicativo';
-    btn.innerHTML = '<span aria-hidden="true">&#11015;</span>';
-    btn.addEventListener('click', instalar);
+    btn.innerHTML = '<img src="/icons/icon-192.png" alt="" class="app-install-mini-ico">';
+    btn.addEventListener('click', function () {
+      criar();
+      var box = document.getElementById('appInstallBanner');
+      if (!box) return;
+      box.hidden = false;
+      requestAnimationFrame(function () { box.classList.add('visivel'); });
+    });
     document.body.appendChild(btn);
   }
 
