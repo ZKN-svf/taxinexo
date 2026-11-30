@@ -1,6 +1,6 @@
 // Veloster Capital — service worker (PWA)
 // Guarda apenas o "casco" do site. Nunca cacheia /api/*, /db/* ou dados de usuário.
-const CACHE = 'veloster-shell-v2';
+const CACHE = 'veloster-shell-v3';
 const SHELL = [
   '/',
   '/cadastro',
@@ -15,6 +15,8 @@ const SHELL = [
   '/script.js',
   '/pagamentos.js',
   '/carrossel.js',
+  '/app-banner.js',
+  '/notificacoes.js',
   '/brand-transparent.png',
   '/manifest.webmanifest'
 ];
@@ -47,5 +49,17 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.endsWith('.html')) return;
   event.respondWith(
     caches.match(req).then((cached) => cached || fetch(req))
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if (client.url.includes('/cliente') && 'focus' in client) return client.focus();
+      }
+      if (clients.openWindow) return clients.openWindow('/cliente');
+    })
   );
 });
