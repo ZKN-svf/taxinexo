@@ -105,7 +105,7 @@
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-label', 'Ativar notificações');
     card.innerHTML =
-      '<div class="notif-perm-ico" aria-hidden="true">&#128276;</div>' +
+      '<div class="notif-perm-ico" aria-hidden="true"><span class="ico-sino" aria-hidden="true"></span></div>' +
       '<div class="notif-perm-txt"><strong>Ativar notificações?</strong>' +
       '<small>Receba avisos de depósito, saque e bônus no seu celular.</small></div>' +
       '<button type="button" class="notif-perm-ok" id="notifPermAtivar">Ativar</button>' +
@@ -205,7 +205,7 @@
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-label', titulo);
     card.innerHTML =
-      '<div class="notif-perm-ico" aria-hidden="true">&#128276;</div>' +
+      '<div class="notif-perm-ico" aria-hidden="true"><span class="ico-sino" aria-hidden="true"></span></div>' +
       '<div class="notif-perm-txt"><strong>' + String(titulo).replace(/</g, '&lt;') + '</strong>' +
       '<small>' + String(mensagem).replace(/</g, '&lt;') + '</small></div>' +
       '<button type="button" class="notif-perm-x" id="notifStatusFechar" aria-label="Fechar">&times;</button>';
@@ -233,7 +233,7 @@
     btn.className = 'notif-bell';
     btn.type = 'button';
     btn.setAttribute('aria-label', 'Ativar notificações');
-    btn.innerHTML = '<span aria-hidden="true">&#128276;</span>';
+    btn.innerHTML = '<span aria-hidden="true"><span class="ico-sino" aria-hidden="true"></span></span>';
     btn.addEventListener('click', function () {
       if (!suportado()) {
         mostrarStatus('Notificações', 'Abra o aplicativo pelo Chrome no celular para ativar as notificações.');

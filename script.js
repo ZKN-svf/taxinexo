@@ -2274,14 +2274,21 @@ async function adminCarregarNotificacoes() {
   const box = el('adminNotifsLista');
   if (!box) return;
   box.innerHTML = lista.map((n, i) => `
-    <div class="admin-plano-card" data-id="${escTexto(n.id || ('nt' + i))}">
-      <div class="form-grid">
-        <label class="aparencia-field"><span>Ativo</span><input type="checkbox" data-campo="ativo" ${n.ativo ? 'checked' : ''}></label>
-        <label class="aparencia-field"><span>Horário</span><input type="time" data-campo="horario" value="${escTexto(n.horario || '20:00')}"></label>
-        <label class="aparencia-field form-full"><span>Título</span><input data-campo="titulo" maxlength="80" value="${escTexto(n.titulo || '')}"></label>
-        <label class="aparencia-field form-full"><span>Mensagem</span><textarea data-campo="texto" rows="2" maxlength="300">${escTexto(n.texto || '')}</textarea></label>
+    <details class="admin-plano-card admin-notif-card" data-id="${escTexto(n.id || ('nt' + i))}">
+      <summary class="admin-plano-top">
+        <strong>${escTexto(n.titulo || 'Notificação')}</strong>
+        <span class="admin-notif-hora">${escTexto(n.horario || '20:00')}</span>
+        <span class="admin-plano-status ${n.ativo ? 'on' : 'off'}">${n.ativo ? 'Ativa' : 'Inativa'}</span>
+      </summary>
+      <div class="admin-plano-body">
+        <label class="admin-plano-ativo"><input type="checkbox" data-campo="ativo" ${n.ativo ? 'checked' : ''}> Ativa</label>
+        <div class="admin-plano-grid">
+          <label><span>Horário</span><input type="time" data-campo="horario" value="${escTexto(n.horario || '20:00')}"></label>
+          <label class="form-full"><span>Título</span><input type="text" data-campo="titulo" maxlength="80" value="${escTexto(n.titulo || '')}"></label>
+          <label class="form-full"><span>Mensagem</span><textarea data-campo="texto" rows="2" maxlength="300">${escTexto(n.texto || '')}</textarea></label>
+        </div>
       </div>
-    </div>`).join('');
+    </details>`).join('');
 }
 async function adminSalvarNotificacoes() {
   if (!db) return;
