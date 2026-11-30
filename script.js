@@ -2625,3 +2625,10 @@ document.addEventListener('DOMContentLoaded', () => {
 // Compatibilidade com o HTML antigo (chamadas inline)
 function mostrarExtratoAntigo() { mostrarExtrato(); }
 
+// PWA — registra o service worker para instalação na tela inicial.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
