@@ -2315,7 +2315,7 @@ async function adminEnviarNotificacao() {
     const r = await resp.json().catch(() => ({}));
     if (!resp.ok || !r.ok) throw new Error(r.message || 'Falha no envio.');
     const enviadas = (r.envio && r.envio.ok) || 0;
-    setMensagem('adminNotifEnvioMsg', `Notificação enviada para ${enviadas} dispositivo(s).`, 'success');
+    setMensagem('adminNotifEnvioMsg', `Enviado para ${enviadas} dispositivo(s) com push ativo. Todos os usuários verão a mensagem na caixa de notificações do painel.`, 'success');
     el('adminNotifTitulo').value = '';
     el('adminNotifTexto').value = '';
   } catch (e) {

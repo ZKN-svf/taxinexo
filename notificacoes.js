@@ -9,6 +9,8 @@
   var KEY_BLOQUEIO = 'veloster_notif_bloqueada_ate';
   var KEY_TX_VISTAS = 'veloster_notif_tx_vistas';
   var KEY_ULTIMA = 'veloster_notif_ultima';
+  var KEY_INBOX = 'veloster_notif_inbox';
+  var KEY_LIDAS = 'veloster_notif_lidas';
   var DIAS = 7;
 
   function suportado() {
@@ -191,38 +193,107 @@
     } catch (e) {}
   }
 
-  // Fila central: avisos enviados pelo admin ou agendados pelo cron chegam
-  // a todos os dispositivos com a conta logada e o app aberto.
+  // Caixa de entrada central: TODOS os usuários logados veem as mensagens,
+  // tenham ou não permissão de push ativada no dispositivo.
+  function lerInbox() {
+    try { return JSON.parse(localStorage.getItem(KEY_INBOX) || '[]') || []; }
+    catch (e) { return []; }
+  }
+  function lidas() {
+    try { return JSON.parse(localStorage.getItem(KEY_LIDAS) || '[]') || []; }
+    catch (e) { return []; }
+  }
+  function atualizarBadge() {
+    var badge = document.getElementById('notifBadge');
+    if (!badge) return;
+    var jaLidas = lidas();
+    var n = lerInbox().filter(function (x) { return jaLidas.indexOf(x.key) < 0; }).length;
+    badge.textContent = n > 99 ? '99+' : String(n);
+    badge.hidden = n === 0;
+  }
+  function renderInbox() {
+    var lista = document.getElementById('notifInboxLista');
+    if (!lista) return;
+    var itens = lerInbox();
+    if (!itens.length) {
+      lista.innerHTML = '<p class="notif-vazia">Nenhuma notificação ainda.</p>';
+      return;
+    }
+    var jaLidas = lidas();
+    lista.innerHTML = itens.map(function (x) {
+      var nova = jaLidas.indexOf(x.key) < 0;
+      var data = new Date(x.criado_em || 0);
+      return '<div class="notif-item' + (nova ? ' nova' : '') + '">' +
+        '<strong>' + String(x.titulo || 'Veloster Capital').replace(/</g, '&lt;') + '</strong>' +
+        '<p>' + String(x.texto || '').replace(/</g, '&lt;') + '</p>' +
+        '<small>' + (isFinite(data.getTime()) ? data.toLocaleString('pt-BR') : '') + '</small>' +
+        '</div>';
+    }).join('');
+  }
+  function marcarTodasLidas() {
+    var itens = lerInbox();
+    try { localStorage.setItem(KEY_LIDAS, JSON.stringify(itens.map(function (x) { return x.key; }))); } catch (e) {}
+    atualizarBadge();
+  }
+  function criarSino() {
+    if (document.getElementById('notifBell')) return;
+    var btn = document.createElement('button');
+    btn.id = 'notifBell';
+    btn.className = 'notif-bell';
+    btn.type = 'button';
+    btn.setAttribute('aria-label', 'Notificações');
+    btn.innerHTML = '<span aria-hidden="true">&#128276;</span><span id="notifBadge" class="notif-badge" hidden>0</span>';
+    var box = document.createElement('div');
+    box.id = 'notifInbox';
+    box.className = 'notif-inbox';
+    box.hidden = true;
+    box.innerHTML = '<div class="notif-inbox-head"><strong>Notificações</strong>' +
+      '<button type="button" id="notifInboxClose" aria-label="Fechar">&times;</button></div>' +
+      '<div id="notifInboxLista"></div>';
+    document.body.appendChild(btn);
+    document.body.appendChild(box);
+    btn.addEventListener('click', function () {
+      box.hidden = !box.hidden;
+      if (!box.hidden) { renderInbox(); marcarTodasLidas(); }
+    });
+    document.getElementById('notifInboxClose').addEventListener('click', function () { box.hidden = true; });
+    atualizarBadge();
+  }
+
   async function vigiarNotificacoes() {
     try {
+      criarSino();
       var token = localStorage.getItem('token_taxinexo') || '';
       if (!token) return;
       var h = { Authorization: 'Bearer ' + token };
       var r = await fetch(DB_BASE + '/notificacoes', { headers: h, cache: 'no-store' });
       var j = await r.json().catch(function () { return {}; });
       var itens = (j && j.data) || {};
+      var lista = Object.keys(itens).map(function (k) {
+        var n = itens[k] || {};
+        return { key: k, titulo: n.titulo || 'Veloster Capital', texto: n.texto || '', criado_em: n.criado_em || '', ts: Date.parse(n.criado_em || '') || 0 };
+      }).filter(function (x) { return x.ts > 0; }).sort(function (a, b) { return b.ts - a.ts; }).slice(0, 50);
+      try { localStorage.setItem(KEY_INBOX, JSON.stringify(lista)); } catch (e) {}
+
       var ultima = localStorage.getItem(KEY_ULTIMA);
+      var agora = Date.now();
+      var novas;
       if (!ultima) {
+        novas = lista.filter(function (x) { return agora - x.ts < 2 * 86400000; }).slice(0, 3);
         localStorage.setItem(KEY_ULTIMA, new Date().toISOString());
-        return;
+      } else {
+        var limite = Date.parse(ultima);
+        novas = lista.filter(function (x) { return x.ts > limite; }).slice(0, 5);
       }
-      var limite = Date.parse(ultima);
-      var maisRecentes = [];
-      Object.keys(itens).forEach(function (k) {
-        var n = itens[k];
-        if (!n) return;
-        var t = Date.parse(n.criado_em || '');
-        if (isFinite(t) && t > limite && (n.para === 'todos' || !n.para)) {
-          maisRecentes.push({ key: k, item: n, ts: t });
-        }
+      novas.forEach(function (x) {
+        mostrar(x.titulo, x.texto, 'admin-' + x.key);
       });
-      maisRecentes.sort(function (a, b) { return a.ts - b.ts; });
-      maisRecentes.forEach(function (x) {
-        mostrar(x.item.titulo || 'Veloster Capital', x.item.texto || '', 'admin-' + x.key);
-      });
-      if (maisRecentes.length) {
-        localStorage.setItem(KEY_ULTIMA, new Date(Math.max.apply(null, maisRecentes.map(function (x) { return x.ts; }))).toISOString());
+      if (novas.length) {
+        localStorage.setItem(KEY_ULTIMA, new Date(Math.max.apply(null, novas.map(function (x) { return x.ts; }))).toISOString());
       }
+      atualizarBadge();
+      var box = document.getElementById('notifInbox');
+      if (box && !box.hidden) renderInbox();
     } catch (e) {}
   }
 
