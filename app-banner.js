@@ -80,15 +80,17 @@
       try { promptEvent.prompt(); }
       catch (e) { instrucoes(); return; }
       Promise.resolve(promptEvent.userChoice).then(function (choice) {
-        promptEvent = null;
         if (choice && choice.outcome === 'accepted') {
           marcarInstalado();
+          promptEvent = null;
           var mini = document.getElementById('appInstallMini');
           if (mini) mini.hidden = true;
-        } else marcarFechado();
+        } else {
+          // Cancelou: mantém o evento para o próximo clique mostrar o botão nativo outra vez.
+          marcarFechado();
+        }
         esconder();
       }).catch(function () {
-        promptEvent = null;
         marcarFechado();
         esconder();
       });
@@ -138,6 +140,7 @@
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     promptEvent = e;
+    window.__velosterInstallEvent = e;
     mostrar();
   });
 
