@@ -1309,7 +1309,7 @@ async function carregarAdmin() {
 function statusTipo(status) {
   const s = String(status || '').toLowerCase();
   if (['pago', 'paga', 'aprovada', 'aprovado', 'completed', 'concluido', 'concluído', 'liberado', 'liberada', 'ativo'].includes(s)) return 'ok';
-  if (['pendente', 'processando', 'aguardando', 'em processamento', 'pending'].includes(s)) return 'warn';
+  if (['pendente', 'processando', 'processamento', 'processing', 'aguardando', 'em processamento', 'pending'].includes(s)) return 'warn';
   if (['recusado', 'recusada', 'cancelado', 'cancelada', 'bloqueado', 'bloqueada', 'falha', 'failed', 'rejected', 'erro', 'error'].includes(s)) return 'erro';
   return 'neutro';
 }
