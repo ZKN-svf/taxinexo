@@ -1238,6 +1238,7 @@ async function entrarAdmin() {
     adminCarregarFinanceiro();
     carregarCodigosRoleta();
     carregarCodigosBonus();
+    adminCarregarNotificacoes();
   } catch (e) {
     setMensagem('adminMsg', 'Erro ao entrar: ' + e.message, 'error');
   }
@@ -1293,6 +1294,7 @@ async function carregarAdmin() {
     renderAdminInvestimentos();
     renderAdminSelectUsuarios();
     renderAdminGraficos();
+    adminCarregarNotificacoes();
     adminCarregarAparencia();
 
     if (el('adminUltimaAtualizacao')) {
@@ -2253,6 +2255,74 @@ async function adminSalvarFinanceiro() {
   }
 }
 
+// ------------------------------------------------------------
+// ADMIN — NOTIFICAÇÕES
+// ------------------------------------------------------------
+const ADMIN_NOTIFS_PADRAO = [
+  { id: 'whatsapp', titulo: 'Canais oficiais', texto: 'Fiquem ligados nos canais oficiais do WhatsApp!', ativo: true, horario: '20:00' },
+  { id: 'codigo_bonus', titulo: 'Código de bônus do dia', texto: 'Código de bônus de hoje: {codigo_bonus}. Resgate já!', ativo: true, horario: '20:00' },
+  { id: 'rendimentos', titulo: 'Rendimentos diários', texto: 'Confira seus rendimentos diários no painel.', ativo: false, horario: '09:00' },
+  { id: 'saques', titulo: 'Saques via PIX', texto: 'Saques via PIX disponíveis 24h por dia.', ativo: false, horario: '12:00' },
+];
+async function adminCarregarNotificacoes() {
+  if (!adminToken()) return;
+  let lista = ADMIN_NOTIFS_PADRAO.slice();
+  try {
+    const s = await db.child('config/notificacoes').once('value');
+    if (s.exists() && Array.isArray(s.val()) && s.val().length) lista = s.val();
+  } catch (e) { console.warn('[Notificações]', e); }
+  const box = el('adminNotifsLista');
+  if (!box) return;
+  box.innerHTML = lista.map((n, i) => `
+    <div class="admin-plano-card" data-id="${escTexto(n.id || ('nt' + i))}">
+      <div class="form-grid">
+        <label class="aparencia-field"><span>Ativo</span><input type="checkbox" data-campo="ativo" ${n.ativo ? 'checked' : ''}></label>
+        <label class="aparencia-field"><span>Horário</span><input type="time" data-campo="horario" value="${escTexto(n.horario || '20:00')}"></label>
+        <label class="aparencia-field form-full"><span>Título</span><input data-campo="titulo" maxlength="80" value="${escTexto(n.titulo || '')}"></label>
+        <label class="aparencia-field form-full"><span>Mensagem</span><textarea data-campo="texto" rows="2" maxlength="300">${escTexto(n.texto || '')}</textarea></label>
+      </div>
+    </div>`).join('');
+}
+async function adminSalvarNotificacoes() {
+  if (!db) return;
+  const cards = [...document.querySelectorAll('#adminNotifsLista .admin-plano-card')];
+  const lista = cards.map(card => ({
+    id: String(card.dataset.id || '').replace(/[^A-Za-z0-9_-]/g, '') || ('nt' + Math.random().toString(36).slice(2, 7)),
+    ativo: !!(card.querySelector('[data-campo="ativo"]') || {}).checked,
+    horario: String((card.querySelector('[data-campo="horario"]') || {}).value || '20:00'),
+    titulo: String((card.querySelector('[data-campo="titulo"]') || {}).value || '').trim(),
+    texto: String((card.querySelector('[data-campo="texto"]') || {}).value || '').trim(),
+  })).filter(n => n.titulo && n.texto && /^\d{2}:\d{2}$/.test(n.horario));
+  try {
+    await db.child('config/notificacoes').set(lista);
+    setMensagem('adminNotifsMsg', `${lista.length} notificação(ões) salva(s).`, 'success');
+    adminCarregarNotificacoes();
+  } catch (e) {
+    setMensagem('adminNotifsMsg', 'Erro ao salvar: ' + e.message, 'error');
+  }
+}
+async function adminEnviarNotificacao() {
+  if (!db) return;
+  const titulo = String(el('adminNotifTitulo')?.value || '').trim();
+  const texto = String(el('adminNotifTexto')?.value || '').trim();
+  if (!titulo || !texto) return setMensagem('adminNotifEnvioMsg', 'Preencha título e mensagem.', 'error');
+  try {
+    const resp = await fetch(TAX_API + '/admin/notificar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken() },
+      body: JSON.stringify({ titulo, texto }),
+    });
+    const r = await resp.json().catch(() => ({}));
+    if (!resp.ok || !r.ok) throw new Error(r.message || 'Falha no envio.');
+    const enviadas = (r.envio && r.envio.ok) || 0;
+    setMensagem('adminNotifEnvioMsg', `Notificação enviada para ${enviadas} dispositivo(s).`, 'success');
+    el('adminNotifTitulo').value = '';
+    el('adminNotifTexto').value = '';
+  } catch (e) {
+    setMensagem('adminNotifEnvioMsg', 'Erro ao enviar: ' + e.message, 'error');
+  }
+}
+
 async function adminCarregarAparencia() {
   renderCoresPreset();
   let cfg = { nome: 'Veloster Capital', cor: '#d97706' };
@@ -2557,6 +2627,7 @@ document.addEventListener('DOMContentLoaded', () => {
       adminCarregarBanners();
       adminCarregarPlanos();
       adminCarregarFinanceiro();
+      adminCarregarNotificacoes();
     }
   }
 

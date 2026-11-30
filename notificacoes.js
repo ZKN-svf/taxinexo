@@ -3,9 +3,12 @@
   'use strict';
 
   var DB_BASE = 'https://taxinexo-webhook.gabrielrobin63.workers.dev/db';
+  var API_BASE = 'https://taxinexo-webhook.gabrielrobin63.workers.dev';
+  var VAPID_PUBLIC_KEY = 'BCO0-39WY2UV8GBgW60SxqdAHT9RXkzA5olt8ZSA7jltqbUGIMwG5bv6D6g4Gfle1_1-CyBMnf3MuoIvCa4C_Yk';
   var KEY_PERGUNTA = 'veloster_notif_pergunta';
   var KEY_BLOQUEIO = 'veloster_notif_bloqueada_ate';
   var KEY_TX_VISTAS = 'veloster_notif_tx_vistas';
+  var KEY_ULTIMA = 'veloster_notif_ultima';
   var DIAS = 7;
 
   function suportado() {
@@ -16,12 +19,47 @@
     return suportado() && Notification.permission === 'default';
   }
 
+  function urlB64ToUint8Array(base64String) {
+    var padding = '='.repeat((4 - base64String.length % 4) % 4);
+    var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    var raw = atob(base64);
+    var output = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; ++i) output[i] = raw.charCodeAt(i);
+    return output;
+  }
+
+  function registrarPush() {
+    try {
+      if (!suportado() || Notification.permission !== 'granted') return Promise.resolve(false);
+      var token = localStorage.getItem('token_taxinexo') || '';
+      if (!token) return Promise.resolve(false);
+      return navigator.serviceWorker.ready.then(function (reg) {
+        if (!reg.pushManager) return false;
+        return reg.pushManager.getSubscription().then(function (sub) {
+          if (sub) return sub;
+          return reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlB64ToUint8Array(VAPID_PUBLIC_KEY),
+          });
+        });
+      }).then(function (sub) {
+        if (!sub) return false;
+        return fetch(API_BASE + '/api/push/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+          body: JSON.stringify({ subscription: sub.toJSON() }),
+        }).then(function (r) { return r.ok; }).catch(function () { return false; });
+      }).catch(function () { return false; });
+    } catch (e) { return Promise.resolve(false); }
+  }
+
   function pedirPermissao() {
     if (!suportado()) return Promise.resolve('unsupported');
     return Promise.resolve(Notification.requestPermission()).then(function (p) {
       try { localStorage.setItem(KEY_PERGUNTA, p); } catch (e) {}
       var card = document.getElementById('notifPermissaoCard');
       if (card) card.hidden = true;
+      if (p === 'granted') return registrarPush().then(function () { return p; });
       return p;
     }).catch(function () { return 'error'; });
   }
@@ -153,12 +191,50 @@
     } catch (e) {}
   }
 
+  // Fila central: avisos enviados pelo admin ou agendados pelo cron chegam
+  // a todos os dispositivos com a conta logada e o app aberto.
+  async function vigiarNotificacoes() {
+    try {
+      var token = localStorage.getItem('token_taxinexo') || '';
+      if (!token) return;
+      var h = { Authorization: 'Bearer ' + token };
+      var r = await fetch(DB_BASE + '/notificacoes', { headers: h, cache: 'no-store' });
+      var j = await r.json().catch(function () { return {}; });
+      var itens = (j && j.data) || {};
+      var ultima = localStorage.getItem(KEY_ULTIMA);
+      if (!ultima) {
+        localStorage.setItem(KEY_ULTIMA, new Date().toISOString());
+        return;
+      }
+      var limite = Date.parse(ultima);
+      var maisRecentes = [];
+      Object.keys(itens).forEach(function (k) {
+        var n = itens[k];
+        if (!n) return;
+        var t = Date.parse(n.criado_em || '');
+        if (isFinite(t) && t > limite && (n.para === 'todos' || !n.para)) {
+          maisRecentes.push({ key: k, item: n, ts: t });
+        }
+      });
+      maisRecentes.sort(function (a, b) { return a.ts - b.ts; });
+      maisRecentes.forEach(function (x) {
+        mostrar(x.item.titulo || 'Veloster Capital', x.item.texto || '', 'admin-' + x.key);
+      });
+      if (maisRecentes.length) {
+        localStorage.setItem(KEY_ULTIMA, new Date(Math.max.apply(null, maisRecentes.map(function (x) { return x.ts; }))).toISOString());
+      }
+    } catch (e) {}
+  }
+
   function init() {
+    if (suportado() && Notification.permission === 'granted') registrarPush();
     setTimeout(perguntar, 2200);
     setInterval(vigiarSaques, 15000);
     setInterval(vigiarTransacoes, 10000);
+    setInterval(vigiarNotificacoes, 15000);
     vigiarSaques();
     vigiarTransacoes();
+    vigiarNotificacoes();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

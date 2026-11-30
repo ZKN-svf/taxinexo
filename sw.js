@@ -52,6 +52,20 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+self.addEventListener('push', (event) => {
+  let dados = {};
+  try { dados = event.data ? event.data.json() : {}; } catch (e) {}
+  event.waitUntil(
+    self.registration.showNotification(dados.title || 'Veloster Capital', {
+      body: dados.body || '',
+      icon: dados.icon || '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      tag: dados.tag || 'veloster',
+      data: { url: dados.url || '/cliente' },
+    })
+  );
+});
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil(
