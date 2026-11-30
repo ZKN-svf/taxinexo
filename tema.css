@@ -173,14 +173,24 @@ html[data-marca="custom"] .plan-car{display:none}
 }
 .notif-perm-x:hover{background:rgba(var(--accent-rgb),.12);color:var(--text)}
 
-/* Sino discreto: só ativa as notificações, sem abrir lista */
+/* Sino (notificações) e botão de instalar o app, empilhados à direita */
 .notif-bell{
-  position:fixed;right:14px;bottom:72px;z-index:95;
+  position:fixed;right:14px;bottom:122px;z-index:95;
   width:44px;height:44px;border-radius:14px;border:1px solid var(--line);
   background:var(--surface);color:var(--text);font-size:20px;cursor:pointer;
   box-shadow:0 14px 34px -18px rgba(0,0,0,.55);
 }
 .notif-bell:hover{border-color:var(--accent);color:var(--accent)}
+.app-install-mini{
+  position:fixed;right:14px;bottom:70px;z-index:94;
+  width:44px;height:44px;border-radius:14px;border:1px solid rgba(var(--accent-rgb),.45);
+  background:linear-gradient(135deg,#f97316,#d97706);color:#fff;
+  font-size:22px;line-height:1;cursor:pointer;
+  box-shadow:0 14px 34px -18px rgba(0,0,0,.55);
+}
+.app-install-mini[hidden]{display:none!important}
+.app-install-mini:hover{filter:brightness(1.08)}
 @media(max-width:700px){
-  .notif-bell{width:40px;height:40px;right:12px;bottom:70px}
+  .notif-bell{width:40px;height:40px;right:12px;bottom:120px}
+  .app-install-mini{width:40px;height:40px;right:12px;bottom:70px;font-size:20px}
 }

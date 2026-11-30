@@ -63,28 +63,47 @@
       esconder();
     });
 
-    document.getElementById('appInstallBtn').addEventListener('click', function () {
-      if (promptEvent) {
-        promptEvent.prompt();
-        Promise.resolve(promptEvent.userChoice).then(function (choice) {
-          promptEvent = null;
-          if (choice && choice.outcome === 'accepted') marcarInstalado();
-          else marcarFechado();
-          esconder();
-        }).catch(function () {
-          promptEvent = null;
-          marcarFechado();
-          esconder();
-        });
-        return;
-      }
-      var ios = /iPad|iPhone|iPod/.test(navigator.userAgent || '');
-      window.alert(ios
-        ? 'No iPhone: Safari → Compartilhar → Adicionar à Tela de Início.'
-        : 'No Android: Chrome → menu ⋮ → Instalar app.');
-      marcarFechado();
-      esconder();
-    });
+    document.getElementById('appInstallBtn').addEventListener('click', instalar);
+  }
+
+  function instalar() {
+    if (promptEvent) {
+      promptEvent.prompt();
+      Promise.resolve(promptEvent.userChoice).then(function (choice) {
+        promptEvent = null;
+        if (choice && choice.outcome === 'accepted') {
+          marcarInstalado();
+          var mini = document.getElementById('appInstallMini');
+          if (mini) mini.hidden = true;
+        } else marcarFechado();
+        esconder();
+      }).catch(function () {
+        promptEvent = null;
+        marcarFechado();
+        esconder();
+      });
+      return;
+    }
+    var ios = /iPad|iPhone|iPod/.test(navigator.userAgent || '');
+    window.alert(ios
+      ? 'No iPhone: Safari → Compartilhar → Adicionar à Tela de Início.'
+      : 'No Android: Chrome → menu ⋮ → Instalar app.');
+    marcarFechado();
+    esconder();
+  }
+
+  function criarMini() {
+    if (jaInstalado()) return;
+    if (document.getElementById('appInstallMini')) return;
+    var btn = document.createElement('button');
+    btn.id = 'appInstallMini';
+    btn.className = 'app-install-mini';
+    btn.type = 'button';
+    btn.setAttribute('aria-label', 'Instalar aplicativo');
+    btn.title = 'Instalar aplicativo';
+    btn.innerHTML = '<span aria-hidden="true">&#11015;</span>';
+    btn.addEventListener('click', instalar);
+    document.body.appendChild(btn);
   }
 
   function mostrar() {
@@ -102,7 +121,7 @@
     mostrar();
   });
 
-  function init() { setTimeout(mostrar, 1400); }
+  function init() { criarMini(); setTimeout(mostrar, 1400); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
