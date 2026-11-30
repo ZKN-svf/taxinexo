@@ -567,6 +567,25 @@ html[data-tema="escuro"] .admin-plano-status.off{color:#ffb4c0;background:rgba(2
 }
 .admin-notif-remove:hover{text-decoration:underline}
 html[data-tema="escuro"] .admin-notif-remove{color:#ffb4c0}
+.admin-page .btn[data-estado="enviando"],
+.admin-page .btn[data-estado="enviado"],
+.admin-page .btn:disabled{
+  cursor:not-allowed;filter:none;transform:none;box-shadow:none;
+  background:rgba(138,111,92,.14);border-color:var(--line);color:var(--muted);
+}
+.admin-page .btn[data-estado="enviando"]::before{
+  content:'';width:13px;height:13px;border-radius:50%;flex:none;
+  border:2px solid currentColor;border-top-color:transparent;
+  animation:adminNotifSpin .7s linear infinite;
+}
+.admin-page .btn[data-estado="enviando"]::after,
+.admin-page .btn[data-estado="enviado"]::after{display:none}
+html[data-tema="escuro"] .admin-page .btn[data-estado="enviando"],
+html[data-tema="escuro"] .admin-page .btn[data-estado="enviado"],
+html[data-tema="escuro"] .admin-page .btn:disabled{
+  background:rgba(148,163,184,.14);border-color:rgba(148,163,184,.24);color:#94a3b8;
+}
+@keyframes adminNotifSpin{to{transform:rotate(360deg)}}
 @media(max-width:700px){
   .admin-notif-resumo{width:100%;justify-content:center}
   .admin-notif-grid{grid-template-columns:1fr}

@@ -2405,9 +2405,15 @@ async function adminSalvarNotificacoes() {
 }
 async function adminEnviarNotificacao() {
   if (!db) return;
+  const btn = el('adminNotifEnviarBtn');
+  if (!btn || btn.disabled) return;
   const titulo = String(el('adminNotifTitulo')?.value || '').trim();
   const texto = String(el('adminNotifTexto')?.value || '').trim();
   if (!titulo || !texto) return setMensagem('adminNotifEnvioMsg', 'Preencha título e mensagem.', 'error');
+  btn.disabled = true;
+  btn.dataset.estado = 'enviando';
+  btn.textContent = 'Enviando...';
+  setMensagem('adminNotifEnvioMsg', 'Enviando para os dispositivos com push ativo...');
   try {
     const resp = await fetch(TAX_API + '/admin/notificar', {
       method: 'POST',
@@ -2417,12 +2423,47 @@ async function adminEnviarNotificacao() {
     const r = await resp.json().catch(() => ({}));
     if (!resp.ok || !r.ok) throw new Error(r.message || 'Falha no envio.');
     const enviadas = (r.envio && r.envio.ok) || 0;
-    setMensagem('adminNotifEnvioMsg', `Enviado para ${enviadas} dispositivo(s) com push ativo. Todos os usuários verão a mensagem na caixa de notificações do painel.`, 'success');
     el('adminNotifTitulo').value = '';
     el('adminNotifTexto').value = '';
+    adminInitNotifContador();
+    el('adminNotifContador') && (el('adminNotifContador').textContent = '0/300');
+    adminNotifCountdown(btn, 10, enviadas);
   } catch (e) {
+    btn.disabled = false;
+    btn.textContent = 'Enviar notificação';
+    delete btn.dataset.estado;
     setMensagem('adminNotifEnvioMsg', 'Erro ao enviar: ' + e.message, 'error');
   }
+}
+function adminNotifCountdown(btn, segundos, enviadas) {
+  const alvo = el('adminNotifEnvioMsg');
+  let restante = segundos;
+  let primeiro = true;
+  btn.dataset.estado = 'enviado';
+  const passo = () => {
+    if (primeiro) {
+      primeiro = false;
+      btn.textContent = 'Enviado';
+      if (alvo) alvo.textContent = `Enviado para ${enviadas} dispositivo(s) com push ativo. Você pode enviar outra em ${segundos}s.`;
+      return;
+    }
+    restante -= 1;
+    if (restante > 0) {
+      btn.textContent = `Aguarde ${restante}s`;
+      if (alvo) alvo.textContent = `Enviado para ${enviadas} dispositivo(s) com push ativo. Você pode enviar outra em ${restante}s.`;
+      return;
+    }
+    clearInterval(timer);
+    btn.disabled = false;
+    btn.textContent = 'Enviar notificação';
+    delete btn.dataset.estado;
+    if (alvo) {
+      alvo.textContent = `Enviado para ${enviadas} dispositivo(s) com push ativo.`;
+      alvo.dataset.state = 'success';
+    }
+  };
+  let timer = setInterval(passo, 1000);
+  passo();
 }
 
 async function adminCarregarAparencia() {
