@@ -9,8 +9,6 @@
   var KEY_BLOQUEIO = 'veloster_notif_bloqueada_ate';
   var KEY_TX_VISTAS = 'veloster_notif_tx_vistas';
   var KEY_ULTIMA = 'veloster_notif_ultima';
-  var KEY_INBOX = 'veloster_notif_inbox';
-  var KEY_LIDAS = 'veloster_notif_lidas';
   var DIAS = 7;
 
   function suportado() {
@@ -193,83 +191,33 @@
     } catch (e) {}
   }
 
-  // Caixa de entrada central: TODOS os usuários logados veem as mensagens,
-  // tenham ou não permissão de push ativada no dispositivo.
-  function lerInbox() {
-    try { return JSON.parse(localStorage.getItem(KEY_INBOX) || '[]') || []; }
-    catch (e) { return []; }
-  }
-  function lidas() {
-    try { return JSON.parse(localStorage.getItem(KEY_LIDAS) || '[]') || []; }
-    catch (e) { return []; }
-  }
-  function atualizarBotaoAtivar() {
-    var btn = document.getElementById('notifAtivar');
-    if (!btn) return;
-    var pode = suportado() && Notification.permission === 'default';
-    btn.hidden = !pode;
-    btn.textContent = 'Ativar notificações';
-  }
-  function atualizarBadge() {
-    var badge = document.getElementById('notifBadge');
-    if (!badge) return;
-    var jaLidas = lidas();
-    var n = lerInbox().filter(function (x) { return jaLidas.indexOf(x.key) < 0; }).length;
-    badge.textContent = n > 99 ? '99+' : String(n);
-    badge.hidden = n === 0;
-    atualizarBotaoAtivar();
-  }
-  function renderInbox() {
-    var lista = document.getElementById('notifInboxLista');
-    if (!lista) return;
-    var itens = lerInbox();
-    if (!itens.length) {
-      lista.innerHTML = '<p class="notif-vazia">Nenhuma notificação ainda.</p>';
-      return;
-    }
-    var jaLidas = lidas();
-    lista.innerHTML = itens.map(function (x) {
-      var nova = jaLidas.indexOf(x.key) < 0;
-      var data = new Date(x.criado_em || 0);
-      return '<div class="notif-item' + (nova ? ' nova' : '') + '">' +
-        '<strong>' + String(x.titulo || 'Veloster Capital').replace(/</g, '&lt;') + '</strong>' +
-        '<p>' + String(x.texto || '').replace(/</g, '&lt;') + '</p>' +
-        '<small>' + (isFinite(data.getTime()) ? data.toLocaleString('pt-BR') : '') + '</small>' +
-        '</div>';
-    }).join('');
-  }
-  function marcarTodasLidas() {
-    var itens = lerInbox();
-    try { localStorage.setItem(KEY_LIDAS, JSON.stringify(itens.map(function (x) { return x.key; }))); } catch (e) {}
-    atualizarBadge();
-  }
+  // Sino discreto: só abre a opção de ativar notificações.
   function criarSino() {
     if (document.getElementById('notifBell')) return;
     var btn = document.createElement('button');
     btn.id = 'notifBell';
     btn.className = 'notif-bell';
     btn.type = 'button';
-    btn.setAttribute('aria-label', 'Notificações');
-    btn.innerHTML = '<span aria-hidden="true">&#128276;</span><span id="notifBadge" class="notif-badge" hidden>0</span>';
-    var box = document.createElement('div');
-    box.id = 'notifInbox';
-    box.className = 'notif-inbox';
-    box.hidden = true;
-    box.innerHTML = '<div class="notif-inbox-head"><strong>Notificações</strong>' +
-      '<button type="button" id="notifInboxClose" aria-label="Fechar">&times;</button></div>' +
-      '<div class="notif-inbox-ativar"><button type="button" id="notifAtivar" class="notif-ativar" hidden>Ativar notificações</button></div>' +
-      '<div id="notifInboxLista"></div>';
-    document.body.appendChild(btn);
-    document.body.appendChild(box);
+    btn.setAttribute('aria-label', 'Ativar notificações');
+    btn.innerHTML = '<span aria-hidden="true">&#128276;</span>';
     btn.addEventListener('click', function () {
-      box.hidden = !box.hidden;
-      if (!box.hidden) { renderInbox(); marcarTodasLidas(); }
+      if (!suportado()) {
+        alert('Este navegador não suporta notificações. Abra o app pelo Chrome no celular.');
+        return;
+      }
+      if (Notification.permission === 'default') {
+        pedirPermissao();
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        if (window.toast) toast('Notificações já estão ativadas neste dispositivo.');
+        else alert('Notificações já estão ativadas neste dispositivo.');
+        return;
+      }
+      if (window.toast) toast('Notificações bloqueadas. Ative nas configurações do navegador.');
+      else alert('Notificações bloqueadas. Ative nas configurações do navegador.');
     });
-    document.getElementById('notifInboxClose').addEventListener('click', function () { box.hidden = true; });
-    document.getElementById('notifAtivar').addEventListener('click', function () {
-      pedirPermissao().then(function () { atualizarBotaoAtivar(); });
-    });
-    atualizarBadge();
+    document.body.appendChild(btn);
   }
 
   async function vigiarNotificacoes() {
@@ -285,7 +233,6 @@
         var n = itens[k] || {};
         return { key: k, titulo: n.titulo || 'Veloster Capital', texto: n.texto || '', criado_em: n.criado_em || '', ts: Date.parse(n.criado_em || '') || 0 };
       }).filter(function (x) { return x.ts > 0; }).sort(function (a, b) { return b.ts - a.ts; }).slice(0, 50);
-      try { localStorage.setItem(KEY_INBOX, JSON.stringify(lista)); } catch (e) {}
 
       var ultima = localStorage.getItem(KEY_ULTIMA);
       var agora = Date.now();
@@ -303,9 +250,6 @@
       if (novas.length) {
         localStorage.setItem(KEY_ULTIMA, new Date(Math.max.apply(null, novas.map(function (x) { return x.ts; }))).toISOString());
       }
-      atualizarBadge();
-      var box = document.getElementById('notifInbox');
-      if (box && !box.hidden) renderInbox();
     } catch (e) {}
   }
 
