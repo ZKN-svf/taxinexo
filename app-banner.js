@@ -66,9 +66,19 @@
     document.getElementById('appInstallBtn').addEventListener('click', instalar);
   }
 
+  function instrucoes() {
+    var ios = /iPad|iPhone|iPod/.test(navigator.userAgent || '');
+    window.alert(ios
+      ? 'No iPhone: Safari → Compartilhar → Adicionar à Tela de Início.'
+      : 'No Android: Chrome → menu ⋮ → Instalar app.');
+    marcarFechado();
+    esconder();
+  }
+
   function instalar() {
     if (promptEvent) {
-      promptEvent.prompt();
+      try { promptEvent.prompt(); }
+      catch (e) { instrucoes(); return; }
       Promise.resolve(promptEvent.userChoice).then(function (choice) {
         promptEvent = null;
         if (choice && choice.outcome === 'accepted') {
@@ -93,6 +103,10 @@
   }
 
   function criarMini() {
+    var clienteLogado = /\/cliente(\.html)?\/?$/i.test(location.pathname) &&
+      !!localStorage.getItem('token_taxinexo') &&
+      !!localStorage.getItem('usuario_taxinexo');
+    if (!clienteLogado) return;
     if (jaInstalado()) return;
     if (document.getElementById('appInstallMini')) return;
     var btn = document.createElement('button');

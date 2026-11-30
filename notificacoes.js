@@ -191,8 +191,38 @@
     } catch (e) {}
   }
 
-  // Sino discreto: só abre a opção de ativar notificações.
+  // Card padronizado do site, no lugar de alert().
+  function mostrarStatus(titulo, mensagem) {
+    var antigo = document.getElementById('notifStatusCard');
+    if (antigo) antigo.remove();
+    var card = document.createElement('div');
+    card.id = 'notifStatusCard';
+    card.className = 'notif-perm-card';
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-label', titulo);
+    card.innerHTML =
+      '<div class="notif-perm-ico" aria-hidden="true">&#128276;</div>' +
+      '<div class="notif-perm-txt"><strong>' + String(titulo).replace(/</g, '&lt;') + '</strong>' +
+      '<small>' + String(mensagem).replace(/</g, '&lt;') + '</small></div>' +
+      '<button type="button" class="notif-perm-x" id="notifStatusFechar" aria-label="Fechar">&times;</button>';
+    document.body.appendChild(card);
+    card.hidden = false;
+    requestAnimationFrame(function () { card.classList.add('visivel'); });
+    document.getElementById('notifStatusFechar').addEventListener('click', function () {
+      card.classList.remove('visivel');
+      setTimeout(function () { card.remove(); }, 260);
+    });
+  }
+
+  function noClienteLogado() {
+    return /\/cliente(\.html)?\/?$/i.test(location.pathname) &&
+      !!localStorage.getItem('token_taxinexo') &&
+      !!localStorage.getItem('usuario_taxinexo');
+  }
+
+  // Sino discreto: só ativa as notificações, e só no painel do cliente.
   function criarSino() {
+    if (!noClienteLogado()) return;
     if (document.getElementById('notifBell')) return;
     var btn = document.createElement('button');
     btn.id = 'notifBell';
@@ -202,24 +232,29 @@
     btn.innerHTML = '<span aria-hidden="true">&#128276;</span>';
     btn.addEventListener('click', function () {
       if (!suportado()) {
-        alert('Este navegador não suporta notificações. Abra o app pelo Chrome no celular.');
+        mostrarStatus('Notificações', 'Abra o aplicativo pelo Chrome no celular para ativar as notificações.');
         return;
       }
-      if (Notification.permission === 'default') {
-        pedirPermissao();
-        return;
-      }
-      if (Notification.permission === 'granted') {
-        if (window.toast) toast('Notificações já estão ativadas neste dispositivo.');
-        else alert('Notificações já estão ativadas neste dispositivo.');
-        return;
-      }
-      var ios = /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
-        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      var msg = ios
-        ? 'Notificações bloqueadas no iPhone/iPad.\n\n1) Saia do app e abra Ajustes\n2) Notificações\n3) Veloster Capital\n4) Ative “Permitir notificações”\n\nRequer iOS 16.4+ e o app adicionado à Tela de Início.'
-        : 'Notificações bloqueadas no Android.\n\n1) Abra o Chrome e vá em ⋮ → Configurações\n2) Notificações do site (Site settings → Notifications)\n3) Encontre velostercapital.pages.dev\n4) Mude para “Permitir”\n\nDepois abra o app novamente e toque no sino.';
-      alert(msg);
+      registrarPush().then(function (ativo) {
+        if (ativo) {
+          mostrarStatus('Tudo certo', 'Notificações ativadas neste dispositivo.');
+          return;
+        }
+        if (Notification.permission === 'default') {
+          pedirPermissao();
+          return;
+        }
+        if (Notification.permission === 'granted') {
+          mostrarStatus('Quase lá', 'Não foi possível registrar este dispositivo. Verifique sua conexão e toque no sino novamente.');
+          return;
+        }
+        var ios = /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
+          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        mostrarStatus(
+          'Notificações desativadas',
+          ios ? 'Ative em Ajustes → Notificações → Veloster Capital.' : 'Ative no Chrome: ⋮ → Configurações → Notificações do site → Veloster Capital → Permitir.'
+        );
+      });
     });
     document.body.appendChild(btn);
   }
