@@ -129,6 +129,7 @@
   }
 
   function mostrar() {
+    if (/^\/admin(\.html)?\/?$/i.test(location.pathname)) return;
     if (jaInstalado() || foiFechado()) return;
     criar();
     var box = document.getElementById('appInstallBanner');

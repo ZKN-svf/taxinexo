@@ -2266,6 +2266,7 @@ const ADMIN_NOTIFS_PADRAO = [
 ];
 async function adminCarregarNotificacoes() {
   if (!adminToken()) return;
+  adminInitNotifContador();
   let lista = ADMIN_NOTIFS_PADRAO.slice();
   try {
     const s = await db.child('config/notificacoes').once('value');
@@ -2273,26 +2274,120 @@ async function adminCarregarNotificacoes() {
   } catch (e) { console.warn('[Notificações]', e); }
   const box = el('adminNotifsLista');
   if (!box) return;
-  box.innerHTML = lista.map((n, i) => `
-    <details class="admin-plano-card admin-notif-card" data-id="${escTexto(n.id || ('nt' + i))}">
+  box.innerHTML = lista.map(adminNotifCardHtml).join('');
+  adminAtualizarResumoNotifs();
+  box.querySelectorAll('.admin-notif-card').forEach(adminLigarNotifCard);
+}
+function adminNotifCardHtml(n, i) {
+  const ativo = !!n.ativo;
+  const texto = String(n.texto || '');
+  const previa = texto.replace(/\{codigo_bonus\}/g, 'código do dia');
+  return `
+    <details class="admin-plano-card admin-notif-card${ativo ? '' : ' is-off'}" data-id="${escTexto(n.id || ('nt' + i))}">
       <summary class="admin-plano-top">
-        <strong>${escTexto(n.titulo || 'Notificação')}</strong>
-        <span class="admin-notif-hora">${escTexto(n.horario || '20:00')}</span>
-        <span class="admin-plano-status ${n.ativo ? 'on' : 'off'}">${n.ativo ? 'Ativa' : 'Inativa'}</span>
+        <span class="admin-notif-ico ico-message" aria-hidden="true"></span>
+        <span class="admin-notif-titulo">
+          <strong>${escTexto(n.titulo || 'Notificação')}</strong>
+          <small>${escTexto(previa || 'Sem mensagem')}</small>
+        </span>
+        <span class="admin-notif-meta">
+          <span class="admin-notif-hora">${escTexto(n.horario || '20:00')}</span>
+          <span class="admin-plano-status ${ativo ? 'on' : 'off'}">${ativo ? 'Ativa' : 'Inativa'}</span>
+        </span>
       </summary>
       <div class="admin-plano-body">
-        <label class="admin-plano-ativo"><input type="checkbox" data-campo="ativo" ${n.ativo ? 'checked' : ''}> Ativa</label>
-        <div class="admin-plano-grid">
+        <div class="admin-notif-grid">
           <label><span>Horário</span><input type="time" data-campo="horario" value="${escTexto(n.horario || '20:00')}"></label>
+          <label><span>Status</span><span class="admin-notif-ativo"><input type="checkbox" data-campo="ativo" ${ativo ? 'checked' : ''}> Enviar todos os dias</span></label>
           <label class="form-full"><span>Título</span><input type="text" data-campo="titulo" maxlength="80" value="${escTexto(n.titulo || '')}"></label>
-          <label class="form-full"><span>Mensagem</span><textarea data-campo="texto" rows="2" maxlength="300">${escTexto(n.texto || '')}</textarea></label>
+          <label class="form-full"><span>Mensagem</span><textarea data-campo="texto" rows="3" maxlength="300">${escTexto(texto)}</textarea></label>
+        </div>
+        <div class="admin-notif-actions">
+          <button type="button" class="admin-notif-remove" data-acao="remover">Remover agendamento</button>
         </div>
       </div>
-    </details>`).join('');
+    </details>`;
+}
+function adminLigarNotifCard(card) {
+  const check = card.querySelector('[data-campo="ativo"]');
+  const status = card.querySelector('.admin-plano-status');
+  const tituloCampo = card.querySelector('[data-campo="titulo"]');
+  const textoCampo = card.querySelector('[data-campo="texto"]');
+  const horaCampo = card.querySelector('[data-campo="horario"]');
+  const strong = card.querySelector('.admin-notif-titulo strong');
+  const small = card.querySelector('.admin-notif-titulo small');
+  const hora = card.querySelector('.admin-notif-hora');
+  check?.addEventListener('change', () => {
+    const on = !!check.checked;
+    card.classList.toggle('is-off', !on);
+    if (status) {
+      status.className = 'admin-plano-status ' + (on ? 'on' : 'off');
+      status.textContent = on ? 'Ativa' : 'Inativa';
+    }
+    adminAtualizarResumoNotifs();
+  });
+  tituloCampo?.addEventListener('input', () => {
+    if (strong) strong.textContent = tituloCampo.value.trim() || 'Notificação';
+  });
+  horaCampo?.addEventListener('input', () => {
+    if (hora) hora.textContent = horaCampo.value || '--:--';
+  });
+  textoCampo?.addEventListener('input', () => {
+    if (small) small.textContent = textoCampo.value.replace(/\{codigo_bonus\}/g, 'código do dia').trim() || 'Sem mensagem';
+  });
+  card.querySelector('[data-acao="remover"]')?.addEventListener('click', () => {
+    card.remove();
+    adminAtualizarResumoNotifs();
+    setMensagem('adminNotifsMsg', 'Agendamento removido. Clique em Salvar agendamentos para confirmar.');
+  });
+}
+function adminNovoAgendamento() {
+  const box = el('adminNotifsLista');
+  if (!box) return;
+  const temp = document.createElement('div');
+  temp.innerHTML = adminNotifCardHtml({
+    id: 'nt' + Date.now().toString(36),
+    ativo: true,
+    horario: '20:00',
+    titulo: '',
+    texto: '',
+  }, box.querySelectorAll('.admin-notif-card').length).trim();
+  const card = temp.firstElementChild;
+  if (!card) return;
+  box.appendChild(card);
+  card.open = true;
+  adminLigarNotifCard(card);
+  adminAtualizarResumoNotifs();
+  card.querySelector('[data-campo="titulo"]')?.focus();
+  setMensagem('adminNotifsMsg', 'Novo agendamento adicionado. Preencha e clique em Salvar agendamentos.');
+}
+function adminAtualizarResumoNotifs() {
+  const box = el('adminNotifsLista');
+  const alvo = el('adminNotifsResumo');
+  if (!box || !alvo) return;
+  const total = box.querySelectorAll('.admin-notif-card').length;
+  const ativas = box.querySelectorAll('[data-campo="ativo"]:checked').length;
+  alvo.innerHTML = `<b>${ativas}</b> ativa${ativas === 1 ? '' : 's'} de ${total}`;
+}
+function adminInitNotifContador() {
+  const campo = el('adminNotifTexto');
+  const alvo = el('adminNotifContador');
+  if (!campo || !alvo || campo.dataset.contador === '1') return;
+  campo.dataset.contador = '1';
+  const atualizar = () => { alvo.textContent = `${campo.value.length}/300`; };
+  campo.addEventListener('input', atualizar);
+  atualizar();
 }
 async function adminSalvarNotificacoes() {
   if (!db) return;
-  const cards = [...document.querySelectorAll('#adminNotifsLista .admin-plano-card')];
+  const cards = [...document.querySelectorAll('#adminNotifsLista .admin-notif-card')];
+  const incompletos = cards.filter(card =>
+    !String((card.querySelector('[data-campo="titulo"]') || {}).value || '').trim() ||
+    !String((card.querySelector('[data-campo="texto"]') || {}).value || '').trim()
+  ).length;
+  if (incompletos) {
+    return setMensagem('adminNotifsMsg', `Preencha título e mensagem em ${incompletos} aviso(s) antes de salvar.`, 'error');
+  }
   const lista = cards.map(card => ({
     id: String(card.dataset.id || '').replace(/[^A-Za-z0-9_-]/g, '') || ('nt' + Math.random().toString(36).slice(2, 7)),
     ativo: !!(card.querySelector('[data-campo="ativo"]') || {}).checked,

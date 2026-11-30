@@ -1,6 +1,6 @@
 // Veloster Capital — service worker (PWA)
 // Guarda apenas o "casco" do site. Nunca cacheia /api/*, /db/* ou dados de usuário.
-const CACHE = 'veloster-shell-v14';
+const CACHE = 'veloster-shell-v18';
 const SHELL = [
   '/',
   '/cadastro',

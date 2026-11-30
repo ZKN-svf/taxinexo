@@ -478,6 +478,110 @@ html[data-tema="escuro"] .admin-plano-status.off{color:#ffb4c0;background:rgba(2
   .admin-plano-foot img{width:96px;height:60px}
 }
 
+/* Aba de notificações do admin */
+.admin-notif-resumo{
+  flex:none;display:inline-flex;align-items:center;gap:7px;
+  padding:6px 11px;border-radius:999px;border:1px solid var(--line);
+  background:rgba(var(--accent-rgb),.07);color:var(--muted);
+  font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+}
+.admin-notif-resumo b{color:var(--accent);font-size:11px}
+.admin-notif-resumo::before{
+  content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);
+  box-shadow:0 0 0 3px rgba(var(--accent-rgb),.16);
+}
+.admin-notif-card .admin-plano-top{gap:11px;align-items:center}
+.admin-notif-ico{
+  flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;
+  background:rgba(var(--accent-rgb),.1);color:var(--accent);
+  border:1px solid rgba(var(--accent-rgb),.2);font-size:14px;
+}
+.admin-notif-ico::before{
+  content:'';display:block;width:14px;height:14px;background:currentColor;
+  -webkit-mask:var(--ico) center/contain no-repeat;
+  mask:var(--ico) center/contain no-repeat;
+}
+.admin-notif-card.is-off .admin-notif-ico{
+  color:var(--muted);background:rgba(125,140,170,.07);border-color:var(--line);
+}
+.admin-notif-titulo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.admin-notif-titulo strong{
+  font-family:var(--display);font-size:13px;color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.admin-notif-titulo small{
+  font-size:10.5px;line-height:1.35;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.admin-notif-card[open] .admin-notif-titulo small{display:none}
+.admin-notif-meta{flex:none;display:flex;align-items:center;gap:8px}
+.admin-notif-hora{
+  flex:none;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;
+  font-variant-numeric:tabular-nums;color:var(--text);
+  background:var(--surface);border:1px solid var(--line);
+}
+.admin-notif-grid{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;margin-top:12px}
+.admin-notif-grid label{display:flex;flex-direction:column;gap:5px;min-width:0}
+.admin-notif-grid label>span{font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.admin-notif-grid .form-full{grid-column:1/-1}
+.admin-notif-grid input[type=time],
+.admin-notif-grid input[type=text],
+.admin-notif-grid textarea{
+  width:100%;padding:10px 11px;border-radius:10px;border:1px solid var(--line);
+  background:var(--surface);color:var(--text);font-family:var(--font);font-size:12px;
+}
+.admin-notif-grid textarea{resize:vertical;min-height:64px;line-height:1.5}
+.admin-notif-grid input:focus,.admin-notif-grid textarea:focus{
+  outline:none;border-color:rgba(var(--accent-rgb),.55);
+  box-shadow:0 0 0 3px rgba(var(--accent-rgb),.12);
+}
+.admin-notif-ativo{
+  display:flex;align-items:center;gap:8px;min-height:40px;
+  font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;
+}
+.admin-notif-ativo input{width:16px;height:16px;flex:none;accent-color:var(--accent)}
+.admin-notif-form{display:grid;gap:12px;margin-top:14px}
+.admin-notif-field{display:flex;flex-direction:column;gap:5px}
+.admin-notif-field>span{font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.admin-notif-field input,.admin-notif-field textarea{
+  width:100%;padding:10px 11px;border-radius:10px;border:1px solid var(--line);
+  background:var(--surface);color:var(--text);font-family:var(--font);font-size:12px;
+}
+.admin-notif-field textarea{resize:vertical;min-height:74px;line-height:1.5}
+.admin-notif-field input:focus,.admin-notif-field textarea:focus{
+  outline:none;border-color:rgba(var(--accent-rgb),.55);
+  box-shadow:0 0 0 3px rgba(var(--accent-rgb),.12);
+}
+.admin-notif-count{
+  align-self:flex-end;font-size:9.5px;font-weight:700;color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+.admin-notif-actions{
+  display:flex;justify-content:flex-end;margin-top:12px;padding-top:10px;
+  border-top:1px dashed var(--line);
+}
+.admin-notif-remove{
+  border:0;background:none;padding:4px 2px;cursor:pointer;
+  font-family:var(--font);font-size:10.5px;font-weight:700;color:#b91c1c;
+  border-radius:6px;
+}
+.admin-notif-remove:hover{text-decoration:underline}
+html[data-tema="escuro"] .admin-notif-remove{color:#ffb4c0}
+@media(max-width:700px){
+  .admin-notif-resumo{width:100%;justify-content:center}
+  .admin-notif-grid{grid-template-columns:1fr}
+  .admin-notif-card .admin-plano-top{
+    display:grid;grid-template-columns:30px minmax(0,1fr) auto;
+    grid-template-areas:"ico titulo chev" "ico meta chev";
+    align-items:center;column-gap:10px;row-gap:6px;flex-wrap:nowrap;
+  }
+  .admin-notif-ico{grid-area:ico;width:30px;height:30px}
+  .admin-notif-titulo{grid-area:titulo}
+  .admin-notif-titulo small{display:none}
+  .admin-notif-meta{grid-area:meta;justify-content:flex-start}
+  .admin-notif-card .admin-plano-top::after{grid-area:chev;justify-self:end}
+}
+
 /* Admin no celular: menu em grade, cards e tabelas empilhadas */
 @media(max-width:700px){
   .admin-page .topbar{

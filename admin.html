@@ -718,20 +718,22 @@
             <div class="admin-block-head">
               <div>
                 <h2>Notificações</h2>
-                <p>Avisos automáticos e envio imediato para os dispositivos com push ativo.</p>
+                <p>Agendamentos diários e envio imediato para os dispositivos com push ativo.</p>
               </div>
+              <span class="admin-notif-resumo" id="adminNotifsResumo" role="status" aria-live="polite">Carregando…</span>
             </div>
 
             <article class="admin-action">
               <span class="admin-action-ico gold ico-message" aria-hidden="true"></span>
               <div class="admin-action-body">
                 <h3>Agendamentos diários</h3>
-                <p>Horário de Brasília. Toque em cada aviso para editar. Use <code>{codigo_bonus}</code> para o código do dia.</p>
+                <p>Horário de Brasília. Toque em um aviso para editar ou crie um novo. Use <code>{codigo_bonus}</code> para o código do dia.</p>
                 <div id="adminNotifsLista" class="admin-planos-lista">
                   <p class="empty">Carregando...</p>
                 </div>
                 <div class="row">
-                  <button class="btn" type="button" onclick="adminSalvarNotificacoes()">Salvar agendamentos</button>
+                  <button class="btn" type="button" onclick="adminNovoAgendamento()">Novo agendamento</button>
+                  <button class="btn secondary" type="button" onclick="adminSalvarNotificacoes()">Salvar agendamentos</button>
                   <button class="btn secondary" type="button" onclick="adminCarregarNotificacoes()">Recarregar</button>
                 </div>
                 <p class="result" id="adminNotifsMsg" role="status" aria-live="polite"></p>
@@ -742,10 +744,17 @@
               <span class="admin-action-ico green ico-message" aria-hidden="true"></span>
               <div class="admin-action-body">
                 <h3>Enviar agora</h3>
-                <p Algo executado agora chega aos dispositivos que ativaram as notificações.</p>
-                <div class="admin-plano-grid">
-                  <label class="form-full"><span>Título</span><input id="adminNotifTitulo" type="text" maxlength="80" placeholder="Ex.: Aviso importante"></label>
-                  <label class="form-full"><span>Mensagem</span><textarea id="adminNotifTexto" rows="3" maxlength="300" placeholder="Digite a mensagem"></textarea></label>
+                <p>O aviso chega na hora aos dispositivos que ativaram as notificações.</p>
+                <div class="admin-notif-form">
+                  <label class="admin-notif-field">
+                    <span>Título</span>
+                    <input id="adminNotifTitulo" type="text" maxlength="80" placeholder="Ex.: Aviso importante">
+                  </label>
+                  <label class="admin-notif-field">
+                    <span>Mensagem</span>
+                    <textarea id="adminNotifTexto" rows="3" maxlength="300" placeholder="Digite a mensagem"></textarea>
+                    <small class="admin-notif-count" id="adminNotifContador">0/300</small>
+                  </label>
                 </div>
                 <div class="row">
                   <button class="btn" type="button" onclick="adminEnviarNotificacao()">Enviar notificação</button>
