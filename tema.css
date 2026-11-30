@@ -206,6 +206,14 @@ html[data-marca="custom"] .plan-car{display:none}
 .notif-item p{margin:4px 0;font-size:11px;line-height:1.4;color:var(--muted)}
 .notif-item small{font-size:9px;color:var(--muted)}
 .notif-vazia{padding:18px;text-align:center;font-size:11px;color:var(--muted)}
+.notif-inbox-ativar{padding:8px 8px 0}
+.notif-ativar{
+  width:100%;border:1px solid rgba(var(--accent-rgb),.45);border-radius:10px;
+  padding:9px 12px;background:rgba(var(--accent-rgb),.12);color:var(--text);
+  font-size:11px;font-weight:800;cursor:pointer;
+}
+.notif-ativar[hidden]{display:none!important}
+.notif-ativar:hover{background:rgba(var(--accent-rgb),.2)}
 @media(max-width:700px){
   .notif-bell{width:40px;height:40px;bottom:14px;left:12px}
   .notif-inbox{left:12px;bottom:64px;width:calc(100vw - 24px)}

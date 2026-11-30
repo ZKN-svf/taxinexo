@@ -203,6 +203,13 @@
     try { return JSON.parse(localStorage.getItem(KEY_LIDAS) || '[]') || []; }
     catch (e) { return []; }
   }
+  function atualizarBotaoAtivar() {
+    var btn = document.getElementById('notifAtivar');
+    if (!btn) return;
+    var pode = suportado() && Notification.permission === 'default';
+    btn.hidden = !pode;
+    btn.textContent = 'Ativar notificações';
+  }
   function atualizarBadge() {
     var badge = document.getElementById('notifBadge');
     if (!badge) return;
@@ -210,6 +217,7 @@
     var n = lerInbox().filter(function (x) { return jaLidas.indexOf(x.key) < 0; }).length;
     badge.textContent = n > 99 ? '99+' : String(n);
     badge.hidden = n === 0;
+    atualizarBotaoAtivar();
   }
   function renderInbox() {
     var lista = document.getElementById('notifInboxLista');
@@ -249,6 +257,7 @@
     box.hidden = true;
     box.innerHTML = '<div class="notif-inbox-head"><strong>Notificações</strong>' +
       '<button type="button" id="notifInboxClose" aria-label="Fechar">&times;</button></div>' +
+      '<div class="notif-inbox-ativar"><button type="button" id="notifAtivar" class="notif-ativar" hidden>Ativar notificações</button></div>' +
       '<div id="notifInboxLista"></div>';
     document.body.appendChild(btn);
     document.body.appendChild(box);
@@ -257,6 +266,9 @@
       if (!box.hidden) { renderInbox(); marcarTodasLidas(); }
     });
     document.getElementById('notifInboxClose').addEventListener('click', function () { box.hidden = true; });
+    document.getElementById('notifAtivar').addEventListener('click', function () {
+      pedirPermissao().then(function () { atualizarBotaoAtivar(); });
+    });
     atualizarBadge();
   }
 
