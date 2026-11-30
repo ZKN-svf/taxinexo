@@ -214,8 +214,12 @@
         else alert('Notificações já estão ativadas neste dispositivo.');
         return;
       }
-      if (window.toast) toast('Notificações bloqueadas. Ative nas configurações do navegador.');
-      else alert('Notificações bloqueadas. Ative nas configurações do navegador.');
+      var ios = /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var msg = ios
+        ? 'Notificações bloqueadas no iPhone/iPad.\n\n1) Saia do app e abra Ajustes\n2) Notificações\n3) Veloster Capital\n4) Ative “Permitir notificações”\n\nRequer iOS 16.4+ e o app adicionado à Tela de Início.'
+        : 'Notificações bloqueadas no Android.\n\n1) Abra o Chrome e vá em ⋮ → Configurações\n2) Notificações do site (Site settings → Notifications)\n3) Encontre velostercapital.pages.dev\n4) Mude para “Permitir”\n\nDepois abra o app novamente e toque no sino.';
+      alert(msg);
     });
     document.body.appendChild(btn);
   }
