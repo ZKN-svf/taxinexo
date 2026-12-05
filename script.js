@@ -82,7 +82,7 @@ class StoreRef {
 }
 
 const db = new StoreRef('');
-console.log('[Veloster] Banco via Worker:', DB_API, '| build 2026-12-05c');
+console.log('[Veloster] Banco via Worker:', DB_API, '| build 2026-12-05d');
 
 // ------------------------------------------------------------
 // CONFIGURAÇÕES
@@ -1022,58 +1022,28 @@ async function gerarPix() {
 
     const qr = el('pixQrCode');
     const lista = (r.pagamentos && r.pagamentos.length) ? r.pagamentos : [r];
-    const antigo = el('pixCopiaCola');
-    if (antigo) { antigo.value = (lista[0] && lista[0].qr_code_copia_cola) || r.qr_code_copia_cola || ''; antigo.style.display = 'none'; }
+    const p = lista[0] || r;
 
     if (qr) {
       qr.innerHTML = '';
-      lista.forEach((p, i) => {
-        const box = document.createElement('div');
-        box.style.cssText = 'margin:0 0 18px;padding:12px;border:1px solid var(--line);border-radius:10px;';
-        const titulo = document.createElement('p');
-        titulo.style.cssText = 'margin:0 0 8px;font-size:13px;color:var(--muted);';
-        titulo.textContent = lista.length === 1
-          ? `${fmtBRL(p.valor || valor)} · Gateway ${p.gateway || '1'}`
-          : `PIX ${i + 1} de ${lista.length} — ${fmtBRL(p.valor || valor)} · Gateway ${p.gateway || '1'}`;
-        box.appendChild(titulo);
-
-        const imgWrap = document.createElement('div');
-        imgWrap.style.cssText = 'display:flex;justify-content:center;margin:10px 0;';
-        if (p.qr_code_base64) {
-          imgWrap.innerHTML = `<img src="data:image/png;base64,${p.qr_code_base64}" alt="QR Code PIX ${i + 1}" style="width:200px;height:200px;border-radius:12px;border:6px solid white;">`;
-        } else if (p.qr_code_image) {
-          imgWrap.innerHTML = `<img src="${p.qr_code_image}" alt="QR Code PIX ${i + 1}" style="width:200px;height:200px;border-radius:12px;border:6px solid white;background:#fff;">`;
-        } else if (typeof QRCode !== 'undefined' && p.qr_code_copia_cola) {
-          new QRCode(imgWrap, { text: p.qr_code_copia_cola, width: 200, height: 200, colorDark: '#000', colorLight: '#fff' });
-        } else {
-          imgWrap.innerHTML = `<p style="color:var(--muted)">Código: ${p.qr_code_copia_cola || ''}</p>`;
-        }
-        box.appendChild(imgWrap);
-
-        const input = document.createElement('input');
-        input.readOnly = true;
-        input.id = 'pixCopiaCola' + (i ? '_' + i : '');
-        input.dataset.pixCopia = '1';
-        input.value = p.qr_code_copia_cola || '';
-        input.style.cssText = 'width:100%;font-size:11px;padding:10px;border-radius:8px;border:1px solid var(--line);background:#02142e;color:#fff;';
-        box.appendChild(input);
-
-        const btnCopy = document.createElement('button');
-        btnCopy.type = 'button';
-        btnCopy.className = 'secondary';
-        btnCopy.style.cssText = 'margin-top:8px;';
-        btnCopy.textContent = 'Copiar código PIX ' + (i + 1);
-        btnCopy.onclick = () => copiarPix(input.id);
-        box.appendChild(btnCopy);
-        qr.appendChild(box);
-      });
+      if (p.qr_code_base64) {
+        qr.innerHTML = `<img src="data:image/png;base64,${p.qr_code_base64}" alt="QR Code PIX" style="width:220px;height:220px;border-radius:14px;border:6px solid white;">`;
+      } else if (p.qr_code_image) {
+        // imagem gerada (QR server) — com fallback se falhar
+        qr.innerHTML = `<img src="${p.qr_code_image}" alt="QR Code PIX" style="width:220px;height:220px;border-radius:14px;border:6px solid white;background:#fff;" onerror="this.parentElement.innerHTML='<p style=&quot;color:var(--muted)&quot;Código PIX: '+this.alt+'</p>'">`;
+      } else if (typeof QRCode !== 'undefined' && p.qr_code_copia_cola) {
+        new QRCode(qr, { text: p.qr_code_copia_cola, width: 220, height: 220, colorDark: '#000', colorLight: '#fff' });
+      } else {
+        qr.innerHTML = `<p style="color:var(--muted)">Código: ${p.qr_code_copia_cola || ''}</p>`;
+      }
     }
+    if (el('pixCopiaCola')) { el('pixCopiaCola').style.display = ''; el('pixCopiaCola').value = p.qr_code_copia_cola || ''; }
     if (el('pixValor')) el('pixValor').textContent = fmtBRL(valor);
     if (r.aviso) setMensagem('depositoMsg', r.aviso, 'error');
-    else setMensagem('depositoMsg', lista.length === 1 ? 'PIX gerado! Escaneie ou copie o código.' : 'PIX gerado! Pague as ' + lista.length + ' parcelas.', 'success');
+    else setMensagem('depositoMsg', 'PIX gerado! Escaneie ou copie o código.', 'success');
 
     // O Worker registra o depósito e o índice de forma autoritativa.
-    const ids = lista.map((p) => p.identifier).filter(Boolean);
+    const ids = lista.map((x) => x.identifier).filter(Boolean);
     iniciarVerificacao(ids.length ? ids : r.identifier, valor, u);
   } catch (e) {
     console.error('[PIX]', e);
@@ -1123,9 +1093,8 @@ function iniciarVerificacao(identifiers, valor, usuario) {
   }, 3000);
 }
 
-function copiarPix(id) {
-  const c = id ? el(id) : (document.querySelector('input[data-pix-copia="1"]') || el('pixCopiaCola'));
-  if (!c) return;
+function copiarPix() {
+  const c = el('pixCopiaCola'); if (!c) return;
   c.select(); c.setSelectionRange(0, 99999);
   try { document.execCommand('copy'); } catch (e) { if (navigator.clipboard) navigator.clipboard.writeText(c.value); }
   toast('Código PIX copiado!');
