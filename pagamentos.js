@@ -40,20 +40,51 @@ async function criarCobrancaPIX(valor, descricao, emailPagador, idUsuario) {
       console.error('[SigiloPay] erro cobranca:', data);
       return { sucesso: false, mensagem: data.message || data.erro || 'Erro ao gerar cobrança' };
     }
+    // O Worker divide o depósito em duas cobranças (1:1), uma por gateway.
+    const lista = Array.isArray(data.pagamentos) && data.pagamentos.length
+      ? data.pagamentos
+      : [{
+          gateway: data.gateway || '1',
+          identifier: data.identifier,
+          valor: valor,
+          transactionId: data.transactionId,
+          status: data.status,
+          pix: data.pix || {},
+        }];
+
+    const pagamentos = lista.map((p) => {
+      const code = (p.pix && p.pix.code) || null;
+      return {
+        gateway: p.gateway,
+        identifier: p.identifier,
+        valor: Number(p.valor) || 0,
+        transaction_id: p.transactionId || p.transaction_id || null,
+        status: p.status,
+        qr_code_copia_cola: code,
+        // A API as vezes devolve base64 vazio; geramos a imagem via QR server
+        qr_code_image: (p.pix && p.pix.image) ||
+          (code ? 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=' + encodeURIComponent(code) : null),
+        qr_code_base64: p.pix && p.pix.base64,
+        expires_at: p.pix && p.pix.expiresAt,
+      };
+    });
+
+    const primeiro = pagamentos[0] || {};
     return {
       sucesso: true,
       transaction_id: data.transactionId,
-      identifier,
+      identifier: data.identifier,
       status: data.status,
       order_id: data.order && data.order.id,
-      qr_code_copia_cola: data.pix && data.pix.code,
-      // A API as vezes devolve base64 vazio; geramos a imagem via QR server
-      qr_code_image: (data.pix && data.pix.image) ||
-        (data.pix && data.pix.code
-          ? 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=' + encodeURIComponent(data.pix.code)
-          : null),
-      qr_code_base64: data.pix && data.pix.base64,
-      expires_at: data.pix && data.pix.expiresAt,
+      parcelas: data.parcelas || pagamentos.length,
+      valor_total: data.valor_total || valor,
+      aviso: data.aviso || '',
+      pagamentos,
+      // compatibilidade com o fluxo de um PIX só
+      qr_code_copia_cola: primeiro.qr_code_copia_cola,
+      qr_code_image: primeiro.qr_code_image,
+      qr_code_base64: primeiro.qr_code_base64,
+      expires_at: primeiro.expires_at,
       valor
     };
   } catch (erro) {

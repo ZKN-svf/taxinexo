@@ -1020,25 +1020,60 @@ async function gerarPix() {
     if (etapa2) etapa2.style.display = 'block';
 
     const qr = el('pixQrCode');
+    const lista = (r.pagamentos && r.pagamentos.length) ? r.pagamentos : [r];
+    const antigo = el('pixCopiaCola');
+    if (antigo) { antigo.value = (lista[0] && lista[0].qr_code_copia_cola) || r.qr_code_copia_cola || ''; antigo.style.display = 'none'; }
+
     if (qr) {
       qr.innerHTML = '';
-      if (r.qr_code_base64) {
-        qr.innerHTML = `<img src="data:image/png;base64,${r.qr_code_base64}" alt="QR Code PIX" style="width:220px;height:220px;border-radius:14px;border:6px solid white;">`;
-      } else if (r.qr_code_image) {
-        // imagem gerada (QR server) — com fallback se falhar
-        qr.innerHTML = `<img src="${r.qr_code_image}" alt="QR Code PIX" style="width:220px;height:220px;border-radius:14px;border:6px solid white;background:#fff;" onerror="this.parentElement.innerHTML='<p style=&quot;color:var(--muted)&quot;Código PIX: '+this.alt+'</p>'">`;
-      } else if (typeof QRCode !== 'undefined') {
-        new QRCode(qr, { text: r.qr_code_copia_cola, width: 220, height: 220, colorDark: '#000', colorLight: '#fff' });
-      } else {
-        qr.innerHTML = `<p style="color:var(--muted)">Código: ${r.qr_code_copia_cola}</p>`;
-      }
+      lista.forEach((p, i) => {
+        const box = document.createElement('div');
+        box.style.cssText = 'margin:0 0 18px;padding:12px;border:1px solid var(--line);border-radius:10px;';
+        const titulo = document.createElement('p');
+        titulo.style.cssText = 'margin:0 0 8px;font-size:13px;color:var(--muted);';
+        titulo.textContent = lista.length === 1
+          ? `${fmtBRL(p.valor || valor)} · Gateway ${p.gateway || '1'}`
+          : `PIX ${i + 1} de ${lista.length} — ${fmtBRL(p.valor || valor)} · Gateway ${p.gateway || '1'}`;
+        box.appendChild(titulo);
+
+        const imgWrap = document.createElement('div');
+        imgWrap.style.cssText = 'display:flex;justify-content:center;margin:10px 0;';
+        if (p.qr_code_base64) {
+          imgWrap.innerHTML = `<img src="data:image/png;base64,${p.qr_code_base64}" alt="QR Code PIX ${i + 1}" style="width:200px;height:200px;border-radius:12px;border:6px solid white;">`;
+        } else if (p.qr_code_image) {
+          imgWrap.innerHTML = `<img src="${p.qr_code_image}" alt="QR Code PIX ${i + 1}" style="width:200px;height:200px;border-radius:12px;border:6px solid white;background:#fff;">`;
+        } else if (typeof QRCode !== 'undefined' && p.qr_code_copia_cola) {
+          new QRCode(imgWrap, { text: p.qr_code_copia_cola, width: 200, height: 200, colorDark: '#000', colorLight: '#fff' });
+        } else {
+          imgWrap.innerHTML = `<p style="color:var(--muted)">Código: ${p.qr_code_copia_cola || ''}</p>`;
+        }
+        box.appendChild(imgWrap);
+
+        const input = document.createElement('input');
+        input.readOnly = true;
+        input.id = 'pixCopiaCola' + (i ? '_' + i : '');
+        input.dataset.pixCopia = '1';
+        input.value = p.qr_code_copia_cola || '';
+        input.style.cssText = 'width:100%;font-size:11px;padding:10px;border-radius:8px;border:1px solid var(--line);background:#02142e;color:#fff;';
+        box.appendChild(input);
+
+        const btnCopy = document.createElement('button');
+        btnCopy.type = 'button';
+        btnCopy.className = 'secondary';
+        btnCopy.style.cssText = 'margin-top:8px;';
+        btnCopy.textContent = 'Copiar código PIX ' + (i + 1);
+        btnCopy.onclick = () => copiarPix(input.id);
+        box.appendChild(btnCopy);
+        qr.appendChild(box);
+      });
     }
-    if (el('pixCopiaCola')) el('pixCopiaCola').value = r.qr_code_copia_cola || '';
     if (el('pixValor')) el('pixValor').textContent = fmtBRL(valor);
+    if (r.aviso) setMensagem('depositoMsg', r.aviso, 'error');
+    else setMensagem('depositoMsg', lista.length === 1 ? 'PIX gerado! Escaneie ou copie o código.' : 'PIX gerado! Pague as ' + lista.length + ' parcelas.', 'success');
 
     // O Worker registra o depósito e o índice de forma autoritativa.
-    setMensagem('depositoMsg', 'PIX gerado! Escaneie ou copie o código.', 'success');
-    iniciarVerificacao(r.identifier, valor, u);
+    const ids = lista.map((p) => p.identifier).filter(Boolean);
+    iniciarVerificacao(ids.length ? ids : r.identifier, valor, u);
   } catch (e) {
     console.error('[PIX]', e);
     setMensagem('depositoMsg', 'Erro ao gerar PIX: ' + e.message, 'error');
@@ -1047,7 +1082,9 @@ async function gerarPix() {
   }
 }
 
-function iniciarVerificacao(identifier, valor, usuario) {
+function iniciarVerificacao(identifiers, valor, usuario) {
+  const ids = Array.isArray(identifiers) ? identifiers : [identifiers];
+  const pagos = new Set();
   if (pixInterval) clearInterval(pixInterval);
   pixCancelado = false;
   let tentativas = 0;
@@ -1062,25 +1099,32 @@ function iniciarVerificacao(identifier, valor, usuario) {
     try {
       // O Webhook é a fonte autoritativa e quem credita o saldo.
       // O status é consultado pelo Worker, que valida o dono do depósito.
-      const resp = await fetch(TAX_API + '/deposito/status?identifier=' + encodeURIComponent(identifier), {
-        cache: 'no-store',
-        headers: { Authorization: 'Bearer ' + sessionToken() },
-      });
-      const r = await resp.json().catch(() => ({}));
-      if (pixCancelado || !r.ok) return;
-      if (r.aprovada) {
+      for (const id of ids) {
+        if (pagos.has(id)) continue;
+        const resp = await fetch(TAX_API + '/deposito/status?identifier=' + encodeURIComponent(id), {
+          cache: 'no-store',
+          headers: { Authorization: 'Bearer ' + sessionToken() },
+        });
+        const r = await resp.json().catch(() => ({}));
+        if (pixCancelado || !r.ok) continue;
+        if (r.aprovada) pagos.add(id);
+      }
+      if (pagos.size === ids.length) {
         clearInterval(pixInterval); pixInterval = null;
         const snap = await db.child('usuarios/' + usuario.id).once('value');
         if (snap.exists()) salvarUsuarioLocal(snap.val());
         setMensagem('pixStatus', 'Pagamento confirmado! Saldo atualizado.', 'success');
         setTimeout(() => location.reload(), 2000);
+      } else if (pagos.size > 0) {
+        setMensagem('pixStatus', pagos.size + ' de ' + ids.length + ' PIX confirmados. Pague o restante.', 'loading');
       }
     } catch (e) { /* silencioso: tenta de novo */ }
   }, 3000);
 }
 
-function copiarPix() {
-  const c = el('pixCopiaCola'); if (!c) return;
+function copiarPix(id) {
+  const c = id ? el(id) : (document.querySelector('input[data-pix-copia="1"]') || el('pixCopiaCola'));
+  if (!c) return;
   c.select(); c.setSelectionRange(0, 99999);
   try { document.execCommand('copy'); } catch (e) { if (navigator.clipboard) navigator.clipboard.writeText(c.value); }
   toast('Código PIX copiado!');
