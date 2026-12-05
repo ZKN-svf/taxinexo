@@ -82,7 +82,7 @@ class StoreRef {
 }
 
 const db = new StoreRef('');
-console.log('[Veloster] Banco via Worker:', DB_API);
+console.log('[Veloster] Banco via Worker:', DB_API, '| build 2026-12-05c');
 
 // ------------------------------------------------------------
 // CONFIGURAÇÕES
