@@ -40,7 +40,8 @@ async function criarCobrancaPIX(valor, descricao, emailPagador, idUsuario) {
       console.error('[SigiloPay] erro cobranca:', data);
       return { sucesso: false, mensagem: data.message || data.erro || 'Erro ao gerar cobrança' };
     }
-    // O Worker divide o depósito em duas cobranças (1:1), uma por gateway.
+    // Um depósito = um PIX, alternando entre os gateways (gat 1 / gat 2).
+    console.log('[PAGAMENTO] gat ' + (data.gateway || '1') + ' | identifier=' + (data.identifier || '') + ' | valor=' + Number(valor).toFixed(2));
     const lista = Array.isArray(data.pagamentos) && data.pagamentos.length
       ? data.pagamentos
       : [{
