@@ -998,6 +998,7 @@ function configurarCarteira() {
 }
 
 async function gerarPix() {
+  console.log('[PAGAMENTO] botao Gerar PIX clicado');
   const valor = lerValor(el('depositoValor').value);
   if (!(valor >= CONFIG.depositoMinimo)) return setMensagem('depositoMsg', `Depósito mínimo: ${fmtBRL(CONFIG.depositoMinimo)}.`, 'error');
   if (valor > CONFIG.depositoMaximo) return setMensagem('depositoMsg', `Valor máximo por depósito: ${fmtBRL(CONFIG.depositoMaximo)}.`, 'error');
